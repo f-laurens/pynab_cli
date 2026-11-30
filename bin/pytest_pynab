@@ -7,7 +7,7 @@ set_defaults() {
 	systemd_dir="/lib/systemd/system"
 	nabd_service=${systemd_dir}/nabd.service
 	PYNAB=$(sed -nE -e 's|WorkingDirectory=(.+)|\1|p' ${nabd_service} 2>/dev/null)
-	NABD_SERVICE="nabd"
+	NABD_SERVICE="nabd" ; NABD_SOCKET="nabd.socket"
 
 	if [ -t 1 ]
 	then
@@ -50,9 +50,11 @@ get_options() {
 # ------------------------------
 run_pytest() {
 	/bin/echo "${BLUE}Pynab pytest...${STD}"
-	systemctl --quiet is-active ${NABD_SERVICE}
+	# Tests run a mock nabd on nabd's port: the real nabd must be down, and
+	# so must nabd.socket, which would start nabd on the first connection.
+	systemctl --quiet is-active ${NABD_SERVICE} ${NABD_SOCKET}
 	if [ $? -eq 0 ]; then
-		/bin/echo "${RED}Please stop Pynab before running tests.${STD}"
+		/bin/echo "${RED}Please stop Pynab before running tests (pynab -stop).${STD}"
 		exit 2
 	fi
 	cd ${PYNAB}
