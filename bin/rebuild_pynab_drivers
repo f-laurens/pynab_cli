@@ -83,6 +83,15 @@ build_driver() {
 		cd ${driver}
 		cmd="/usr/bin/git pull -v" ; /bin/echo "${BOLD}${cmd}${STD}"
 		eval $cmd
+		# cr14 and st25r391x share the reader slot: nabboot comments out the
+		# overlay of the absent reader, and 'make install' would enable it again.
+		boot_config=/boot/config.txt
+		[ -f /boot/firmware/config.txt ] && boot_config=/boot/firmware/config.txt
+		overlay_disabled=0
+		case ${driver} in
+		    cr14|st25r391x)
+			/bin/grep -q "^#dtoverlay=${driver}\$" ${boot_config} && overlay_disabled=1 ;;
+		esac
 		for dir in /lib/modules/*/build
 		do
 			kernel=$(basename $(dirname ${dir}))
@@ -91,6 +100,10 @@ build_driver() {
 			eval $cmd
 			status=$? ; [ $status -ne 0 ] && break
 		done
+		if [ $overlay_disabled -eq 1 ]; then
+			cmd="/usr/bin/sudo /bin/sed -i -e 's/^dtoverlay=${driver}\$/#dtoverlay=${driver}/' ${boot_config}" ; /bin/echo "${BOLD}${cmd}${STD}"
+			eval $cmd
+		fi
 	else
 		status=42
 	fi
