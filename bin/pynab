@@ -133,9 +133,11 @@ start_services() {
 				pynab_services="${pynab_services} ${service}"
 			fi
 		done
-		cmd="sudo systemctl start ${pynab_services}" ; echo "${BOLD}${cmd}${STD}"
-		eval $cmd
-		status=$? ; [ $status -ne 0 ] && return $status
+		if [ -n "${pynab_services}" ]; then
+			cmd="sudo systemctl start ${pynab_services}" ; echo "${BOLD}${cmd}${STD}"
+			eval $cmd
+			status=$? ; [ $status -ne 0 ] && return $status
+		fi
 		avahi_service_on nabblockly
 	else
 		status=0
